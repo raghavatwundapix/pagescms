@@ -2,12 +2,13 @@ FROM node:22-slim AS lib
 WORKDIR /lib
 RUN corepack enable
 COPY . .
-RUN pnpm install --frozen-lockfile && pnpm pack --pack-destination /pkg
+RUN pnpm install --frozen-lockfile \
+ && pnpm pack --pack-destination /pkg \
+ && node packages/create-pagescms/cli.mjs /app --target node
 
 FROM node:22-slim AS build
 COPY --from=lib /pkg /pkg
-COPY --from=lib /lib/packages/create-pagescms /create
-RUN node /create/cli.mjs /app --target node
+COPY --from=lib /app /app
 WORKDIR /app
 RUN rm -f .env.local \
  && npm pkg set dependencies.pagescms="file:$(ls /pkg/pagescms-*.tgz)" \
